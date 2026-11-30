@@ -29,6 +29,7 @@ def manage_candidates(request):
             return redirect("elections:manage_candidates")
         open_modal = True  # reopen the popup so the errors are visible
 
+    Candidate.deactivate_ended()
     candidates = Candidate.objects.all()
     q = request.GET.get("q", "").strip()
     position = request.GET.get("position", "")
@@ -192,17 +193,16 @@ REQUIRE_ALL_POSITIONS = False
 
 def get_eligible_candidates(election, voter):
     """Active candidates this voter may vote for, or None if not eligible."""
-    candidates = Candidate.objects.filter(
-        election=election.election_type,
+    # Department election: only shown to its own department
+    if (election.election_type == "DEPARTMENT"
+            and election.department != voter.department):
+        return None
+
+    # Only the candidates of this specific election
+    return Candidate.objects.filter(
+        election_event=election,
         status="active"
     )
-
-    if election.election_type == "DEPARTMENT":
-        if election.department != voter.department:
-            return None
-        candidates = candidates.filter(department=voter.department)
-
-    return candidates
 
 
 @login_required(login_url="/accounts/login/")
@@ -266,6 +266,7 @@ def student_candidates(request):
         })
 
     return render(request, "STUDENT/candidates.html", {
+        "active_page": "candidates",
         "election_sections": election_sections,
         "voter": voter,
         "page_title": "Candidates"

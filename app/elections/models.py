@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 
 class Candidate(models.Model):
@@ -38,6 +39,14 @@ class Candidate(models.Model):
     party_name = models.CharField(max_length=100)
     slogan = models.CharField(max_length=255)
     election = models.CharField(max_length=20, choices=ELECTION_CHOICES)
+    election_event = models.ForeignKey(
+        "manage_elections.Election",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="candidates",
+        verbose_name="Election",
+    )
     department = models.CharField(max_length=30, choices=DEPARTMENT_CHOICES, blank=True)
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default="active")
     biography = models.TextField(blank=True)
@@ -46,6 +55,13 @@ class Candidate(models.Model):
 
     class Meta:
         ordering = ["last_name", "first_name"]
+
+    @classmethod
+    def deactivate_ended(cls):
+        """Set candidates to inactive once their election is over."""
+        cls.objects.filter(
+            status="active", election_event__end_date__lt=timezone.now()
+        ).update(status="inactive")
 
     @property
     def full_name(self):

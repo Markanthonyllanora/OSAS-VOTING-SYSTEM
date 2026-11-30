@@ -70,6 +70,7 @@ def _current_election(now):
 def admin_dashboard(request):
 
     now = timezone.now()
+    Candidate.deactivate_ended()
 
     elections = Election.objects.all()
 
