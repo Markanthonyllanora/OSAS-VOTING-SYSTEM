@@ -27,6 +27,7 @@ def manage_candidates(request):
             return redirect("elections:manage_candidates")
         open_modal = True  # reopen the popup so the errors are visible
 
+    Candidate.deactivate_ended()
     candidates = Candidate.objects.all()
     q = request.GET.get("q", "").strip()
     position = request.GET.get("position", "")
@@ -209,23 +210,16 @@ def student_candidates(request):
 
     for election in elections:
 
-        # Get active candidates for this election type
+        # Only show a department election to its own department
+        if (election.election_type == "DEPARTMENT"
+                and election.department != voter.department):
+            continue
+
+        # Only the candidates of this election
         candidates = Candidate.objects.filter(
-            election=election.election_type,
+            election_event=election,
             status="active"
         )
-
-        # Check department election
-        if election.election_type == "DEPARTMENT":
-
-            # Only show the election to its assigned department
-            if election.department != voter.department:
-                continue
-
-            # Only get candidates from the student's department
-            candidates = candidates.filter(
-                department=voter.department
-            )
 
         positions = []
 
@@ -248,6 +242,7 @@ def student_candidates(request):
         })
 
     return render(request, "STUDENT/candidates.html", {
+        "active_page": "candidates",
         "election_sections": election_sections,
         "voter": voter,
         "page_title": "Candidates"

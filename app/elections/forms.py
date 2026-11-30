@@ -1,8 +1,9 @@
 from django import forms
+from django.utils import timezone
+
 from app.manage_elections.models import Election
 
 from .models import Candidate, Voter
-
 
 
 class CandidateForm(forms.ModelForm):
@@ -11,7 +12,7 @@ class CandidateForm(forms.ModelForm):
         fields = [
             "first_name", "last_name", "middle_initial",
             "position", "party_name", "slogan",
-            "election", "department", "status",
+            "election_event", "status",
             "biography", "photo",
         ]
         labels = {"middle_initial": "M.I."}
@@ -24,27 +25,28 @@ class CandidateForm(forms.ModelForm):
             ("", "Select Position")
         ] + list(Candidate.POSITION_CHOICES)
 
-        self.fields["election"].choices = [
-            ("", "Select Election Type")
-        ] + list(Candidate.ELECTION_CHOICES)
+        # New candidates can only join elections that have not ended.
+        elections = Election.objects.order_by("-start_date")
+        if not self.instance.pk:
+            elections = elections.filter(end_date__gte=timezone.now())
 
-        self.fields["department"].choices = [
-            ("", "Select Department")
-        ] + list(Candidate.DEPARTMENT_CHOICES)
+        field = self.fields["election_event"]
+        field.queryset = elections
+        field.required = True
+        field.empty_label = "Select Election"
+        field.label_from_instance = lambda e: (
+            f"{e.title} - {e.get_election_type_display()} "
+            f"({timezone.localtime(e.start_date):%b %d, %Y})"
+        )
 
-        self.fields["department"].required = False
-
-    def clean(self):
-        cleaned = super().clean()
-
-        if cleaned.get("election") == "DEPARTMENT":
-            if not cleaned.get("department"):
-                self.add_error("department", "Please select a department.")
-        else:
-            cleaned["department"] = ""
-
-        return cleaned
-
+    def save(self, commit=True):
+        # Type and department always follow the chosen election.
+        event = self.cleaned_data["election_event"]
+        self.instance.election = event.election_type
+        self.instance.department = (
+            event.department if event.election_type == "DEPARTMENT" else ""
+        )
+        return super().save(commit)
 
 
 class VoterForm(forms.ModelForm):

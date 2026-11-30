@@ -45,6 +45,7 @@ def _current_election(now):
 @staff_member_required(login_url="/accounts/login/")
 def admin_dashboard(request):
     now = timezone.now()
+    Candidate.deactivate_ended()
 
     elections = Election.objects.all()
     ongoing_count = elections.filter(start_date__lte=now, end_date__gte=now).count()
