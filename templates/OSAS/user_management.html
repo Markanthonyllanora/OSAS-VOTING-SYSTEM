@@ -1,0 +1,252 @@
+
+{% load static %}
+
+<section class="ad-users-view" id="userManagementView" hidden>
+
+    <!-- HEADER -->
+    <header class="ad-users-header">
+        <div class="ad-users-heading">
+            <h2>User Management</h2>
+            <p>Manage all registered users in the system.</p>
+        </div>
+
+        <button type="button" class="ad-close-btn" id="closeUserManagement">
+            × Close
+        </button>
+    </header>
+
+
+    <!-- SUMMARY CARDS -->
+    <section class="ad-user-summary">
+
+        <article class="ad-user-summary-card">
+            <div class="ad-summary-icon blue">♙</div>
+            <div class="ad-summary-info">
+                <strong>{{ total_users|default:registered_users.count }}</strong>
+                <span>Total Users</span>
+            </div>
+        </article>
+
+        <article class="ad-user-summary-card">
+            <div class="ad-summary-icon green">♧</div>
+            <div class="ad-summary-info">
+                <strong>{{ total_students }}</strong>
+                <span>Students</span>
+            </div>
+        </article>
+
+        <article class="ad-user-summary-card">
+            <div class="ad-summary-icon purple">♢</div>
+            <div class="ad-summary-info">
+                <strong>{{ total_admins }}</strong>
+                <span>Admins</span>
+            </div>
+        </article>
+
+    </section>
+
+
+    <!-- SEARCH AND FILTERS -->
+    <div class="ad-users-toolbar">
+
+        <div class="ad-search">
+            <input
+                type="search"
+                id="userSearch"
+                placeholder="Search by name or email..."
+                autocomplete="off"
+            >
+        </div>
+
+        <div class="ad-user-filters">
+
+            <select id="roleFilter">
+                <option value="all">All Roles</option>
+                <option value="student">Students</option>
+                <option value="admin">Admins</option>
+            </select>
+
+            <select id="statusFilter">
+                <option value="all">All Status</option>
+                <option value="active">Active</option>
+                <option value="inactive">Inactive</option>
+            </select>
+
+            <button type="button" class="ad-reset-btn" id="resetUserFilters" title="Reset filters">
+                ↻
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <!-- USERS TABLE -->
+    <section class="ad-users-card">
+
+        <div class="ad-users-table-wrap">
+
+            <table class="ad-users-table">
+
+                <thead>
+                    <tr>
+                        <th>NAME</th>
+                        <th>EMAIL</th>
+                        <th>ROLE</th>
+                        <th>STATUS</th>
+                        <th>JOINED AT</th>
+                        <th>ACTIONS</th>
+                    </tr>
+                </thead>
+
+                <tbody id="userTableBody">
+
+                    {% for account in registered_users %}
+
+                    <tr
+                        class="user-row"
+                        data-role="{% if account.is_staff %}admin{% else %}student{% endif %}"
+                        data-status="{% if account.is_active %}active{% else %}inactive{% endif %}"
+                    >
+
+                    
+
+                        <!-- NAME -->
+                        <td>
+                            <div class="ad-user-name">
+
+                                <span class="ad-user-avatar">
+                                    {% if account.first_name %}
+                                        {{ account.first_name|first }}
+                                    {% else %}
+                                        {{ account.username|first }}
+                                    {% endif %}
+                                </span>
+
+                                <div>
+                                    <strong>
+                                        {% if account.first_name or account.last_name %}
+                                            {{ account.first_name }} {{ account.last_name }}
+                                        {% else %}
+                                            {{ account.username }}
+                                        {% endif %}
+                                    </strong>
+                                    <small>{{ account.username }}</small>
+                                </div>
+
+                            </div>
+                        </td>
+
+                        <!-- EMAIL -->
+                        <td>
+                            <span class="ad-user-email">
+                                {% if account.email %}
+                                    {{ account.email }}
+                                {% else %}
+                                    No email provided
+                                {% endif %}
+                            </span>
+                        </td>
+
+                        <!-- ROLE -->
+                        <td>
+                            {% if account.is_staff %}
+                                <span class="ad-role-badge admin">Admin</span>
+                            {% else %}
+                                <span class="ad-role-badge student">Student</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- STATUS -->
+                        <td>
+                            {% if account.is_active %}
+                                <span class="ad-status-badge active">Active</span>
+                            {% else %}
+                                <span class="ad-status-badge inactive">Inactive</span>
+                            {% endif %}
+                        </td>
+
+                        <!-- DATE JOINED -->
+                        <td>
+                            {{ account.date_joined|date:"M d, Y" }}
+                        </td>
+
+                        <!-- ACTIONS -->
+                        <td>
+                            <div class="ad-user-actions">
+
+                                {% if account.edit_url %}
+                                <a
+                                    href="{{ account.edit_url }}"
+                                    class="ad-edit-user"
+                                    title="Edit user"
+                                >
+                                    ✎
+                                </a>
+                                {% endif %}
+
+                                {% if account.delete_url %}
+                                <a
+                                    href="{{ account.delete_url }}"
+                                    class="ad-delete-user"
+                                    title="Delete user"
+                                >
+                                    ♧
+                                </a>
+                                {% endif %}
+
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="7" class="ad-empty">
+                            No registered users found.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+        <!-- NO SEARCH RESULTS -->
+        <div class="ad-no-results" id="noUserResults" hidden>
+            <strong>No users found</strong>
+            Try changing your search or filters.
+        </div>
+
+
+        <!-- PAGINATION -->
+        <div class="ad-user-pagination">
+
+            <span id="userPageInfo">
+                Showing users
+            </span>
+
+            <div class="ad-page-buttons">
+
+                <button type="button" id="prevUserPage" disabled>
+                    ‹
+                </button>
+
+                <span id="userPageNumbers"></span>
+
+                <button type="button" id="nextUserPage">
+                    ›
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+</section>
