@@ -14,4 +14,5 @@ urlpatterns = [
     path("voters/<int:pk>/edit/", views.voter_edit, name="voter_edit"),
     path("voters/<int:pk>/delete/", views.voter_delete, name="voter_delete"),
     path("STUDENT/candidates/", views.student_candidates, name="student_candidates"),
+    path('STUDENT/vote/<int:election_id>/', views.cast_ballot, name='cast_ballot'),
 ]

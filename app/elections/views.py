@@ -1,17 +1,19 @@
 from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
+from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
+from django.utils.text import slugify
 
 from app.manage_elections.models import Election
 
 from .forms import CandidateForm, VoterForm
 from .importers import TEMPLATE_HEADER, TEMPLATE_ROWS, import_voters
-from .models import Candidate, Voter
+from .models import Candidate, Vote, Voter
 
 
 @staff_member_required
@@ -184,6 +186,25 @@ def voter_import_template(request):
     return response
 
 
+# True = the student must pick a candidate for every position before submitting
+REQUIRE_ALL_POSITIONS = False
+
+
+def get_eligible_candidates(election, voter):
+    """Active candidates this voter may vote for, or None if not eligible."""
+    candidates = Candidate.objects.filter(
+        election=election.election_type,
+        status="active"
+    )
+
+    if election.election_type == "DEPARTMENT":
+        if election.department != voter.department:
+            return None
+        candidates = candidates.filter(department=voter.department)
+
+    return candidates
+
+
 @login_required(login_url="/accounts/login/")
 def student_candidates(request):
 
@@ -209,46 +230,124 @@ def student_candidates(request):
 
     for election in elections:
 
-        # Get active candidates for this election type
-        candidates = Candidate.objects.filter(
-            election=election.election_type,
-            status="active"
-        )
+        candidates = get_eligible_candidates(election, voter)
 
-        # Check department election
-        if election.election_type == "DEPARTMENT":
+        # Department election: only shown to its own department
+        if candidates is None:
+            continue
 
-            # Only show the election to its assigned department
-            if election.department != voter.department:
-                continue
-
-            # Only get candidates from the student's department
-            candidates = candidates.filter(
-                department=voter.department
-            )
+        # Votes this student already cast in this election
+        votes = {
+            vote.position: vote.candidate
+            for vote in Vote.objects.filter(
+                voter=voter, election=election
+            ).select_related("candidate")
+        }
 
         positions = []
 
         # Group candidates by position
         for position_value, position_label in Candidate.POSITION_CHOICES:
 
-            position_candidates = candidates.filter(
-                position=position_value
-            )
+            position_candidates = candidates.filter(position=position_value)
 
             if position_candidates.exists():
                 positions.append({
                     "name": position_label,
-                    "candidates": position_candidates
+                    "slug": slugify(position_value),
+                    "candidates": position_candidates,
+                    "voted_candidate": votes.get(position_value),
                 })
 
         election_sections.append({
             "election": election,
-            "positions": positions
+            "positions": positions,
+            "has_voted": bool(votes),
         })
 
     return render(request, "STUDENT/candidates.html", {
         "election_sections": election_sections,
         "voter": voter,
         "page_title": "Candidates"
+    })
+
+
+def ballot_error(message, status=400):
+    return JsonResponse({"success": False, "message": message}, status=status)
+
+
+@login_required(login_url="/accounts/login/")
+@require_POST
+def cast_ballot(request, election_id):
+
+    voter = Voter.objects.filter(
+        voter_id=request.user.username,
+        status="active"
+    ).first()
+
+    if not voter:
+        return ballot_error("Your voter account was not found or is inactive.", 403)
+
+    now = timezone.now()
+
+    # Voting is only allowed while the election is ongoing
+    election = Election.objects.filter(
+        id=election_id,
+        start_date__lte=now,
+        end_date__gte=now
+    ).first()
+
+    if not election:
+        return ballot_error("This election is not open for voting.")
+
+    candidates = get_eligible_candidates(election, voter)
+
+    if candidates is None:
+        return ballot_error("You are not eligible to vote in this election.", 403)
+
+    if Vote.objects.filter(voter=voter, election=election).exists():
+        return ballot_error("You have already voted in this election.")
+
+    picks = []
+
+    for position_value, position_label in Candidate.POSITION_CHOICES:
+
+        position_candidates = candidates.filter(position=position_value)
+
+        if not position_candidates.exists():
+            continue
+
+        chosen = request.POST.get("pos-" + slugify(position_value), "")
+
+        if not chosen:
+            if REQUIRE_ALL_POSITIONS:
+                return ballot_error(f"Please select a candidate for {position_label}.")
+            continue
+
+        # The chosen candidate must really belong to this position
+        candidate = position_candidates.filter(id=chosen).first() if chosen.isdigit() else None
+
+        if not candidate:
+            return ballot_error(f"Invalid selection for {position_label}.")
+
+        picks.append(Vote(
+            voter=voter,
+            election=election,
+            candidate=candidate,
+            position=position_value,
+        ))
+
+    if not picks:
+        return ballot_error("Please select at least one candidate before submitting.")
+
+    # All votes are saved together, or none are
+    try:
+        with transaction.atomic():
+            Vote.objects.bulk_create(picks)
+    except IntegrityError:
+        return ballot_error("You have already voted in this election.")
+
+    return JsonResponse({
+        "success": True,
+        "message": "Your ballot has been submitted. Thank you for voting!"
     })
