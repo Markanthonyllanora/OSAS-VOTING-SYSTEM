@@ -103,7 +103,7 @@ class RegisterForm(forms.Form):
 
         return data
 
-    def save(self, role):
+    def save(self):
         d = self.cleaned_data
 
         user = User.objects.create_user(
@@ -111,16 +111,13 @@ class RegisterForm(forms.Form):
             password=d["password1"],
             first_name=d["first_name"],
             last_name=d["last_name"],
+            is_staff=False,
+            is_superuser=False,
         )
-
-        if role == "admin":
-            user.is_staff = True
-            user.is_active = False
-            user.save()
 
         Profile.objects.create(
             user=user,
-            role=role,
+            role="student",
             middle_initial=d["middle_initial"]
         )
 

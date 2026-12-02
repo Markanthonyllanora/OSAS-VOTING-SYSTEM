@@ -10,7 +10,7 @@ from .forms import LoginForm, RegisterForm, ForgotPasswordForm, ResetPasswordFor
 User = get_user_model()
 
 def _home_for(user):
-    if user.is_superuser:
+    if user.is_staff:
         return reverse("dashboard:admin_dashboard")
 
     return reverse("dashboard:student_dashboard")
@@ -39,7 +39,7 @@ def register_view(request, role="student"):
     form = RegisterForm(request.POST or None)
 
     if request.method == "POST" and form.is_valid():
-        form.save("student")
+        form.save()
         messages.success(
             request,
             "Student account created. You can log in now."
