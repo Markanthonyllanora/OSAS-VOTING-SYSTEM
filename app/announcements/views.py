@@ -73,4 +73,5 @@ def announcement_detail(request, pk):
     return render(request, "STUDENT/announcement_detail.html", {
         "announcement": announcement,
         "active_page": "announcements",
+        "page_title": "Announcements",
     })

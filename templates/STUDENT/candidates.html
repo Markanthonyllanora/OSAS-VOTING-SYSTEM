@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Candidates{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'STUDENT/css/student_candidates.css' %}?v=3">
+{% endblock %}
+
+{% block content %}
+
+<div class="candidates-container">
+
+    <p class="page-subtitle">View the candidates running in the current election.</p>
+
+    {% for section in election_sections %}
+
+    <section class="election-section">
+
+        <div class="election-banner">
+            <div>
+                <h2>{{ section.election.title }}</h2>
+                <p class="election-meta">
+                    {{ section.election.get_election_type_display }}{% if section.election.department %} · {{ section.election.department }}{% endif %}
+                    · {{ section.election.start_date|date:"M d, Y" }} to {{ section.election.end_date|date:"M d, Y" }}
+                </p>
+            </div>
+            <span class="election-badge">Ongoing</span>
+        </div>
+
+        {% if section.has_voted %}
+        <div class="voted-notice">
+            ✓ You have already voted in this election. Thank you for participating!
+        </div>
+        {% endif %}
+
+        <form class="ballot-form"
+              method="post"
+              data-url="{% url 'elections:cast_ballot' section.election.id %}"
+              data-total="{{ section.positions|length }}">
+
+            {% csrf_token %}
+
+            {% for position in section.positions %}
+
+            <div class="position-block">
+
+                <div class="position-header">
+                    <h3>{{ position.name }}</h3>
+                    <span class="position-count">{{ position.candidates|length }} candidate{{ position.candidates|length|pluralize }}</span>
+                    {% if not section.has_voted %}
+                    <button type="button" class="clear-pick" data-name="pos-{{ position.slug }}">Clear</button>
+                    {% endif %}
+                </div>
+
+                <div class="candidate-list">
+
+                    {% for candidate in position.candidates %}
+
+                    <label class="candidate-card{% if not section.has_voted %} selectable{% endif %}{% if position.voted_candidate and candidate.id == position.voted_candidate.id %} voted{% elif section.has_voted %} dimmed{% endif %}">
+
+                        {% if not section.has_voted %}
+                        <input type="radio"
+                               name="pos-{{ position.slug }}"
+                               value="{{ candidate.id }}"
+                               data-name="{{ candidate.full_name }}"
+                               data-position="{{ position.name }}">
+                        <span class="pick-mark">✓</span>
+                        {% endif %}
+
+                        {% if position.voted_candidate and candidate.id == position.voted_candidate.id %}
+                        <span class="your-vote">Your vote</span>
+                        {% endif %}
+
+                        <div class="candidate-photo">
+                            {% if candidate.photo %}
+                                <img src="{{ candidate.photo.url }}" alt="{{ candidate.full_name }}">
+                            {% else %}
+                                <span>{{ candidate.full_name|slice:":1"|upper }}</span>
+                            {% endif %}
+                        </div>
+
+                        <h4>{{ candidate.full_name }}</h4>
+                        <span class="candidate-party">{{ candidate.party_name }}</span>
+                        <p class="candidate-slogan">{{ candidate.slogan }}</p>
+
+                    </label>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+            {% empty %}
+
+            <p class="no-candidates">No candidates available for this election.</p>
+
+            {% endfor %}
+
+            {% if section.positions and not section.has_voted %}
+            <div class="ballot-bar">
+                <span><strong class="pick-count">0</strong> of {{ section.positions|length }} positions selected</span>
+                <button type="submit" class="submit-ballot" disabled>Submit Ballot</button>
+            </div>
+            {% endif %}
+
+        </form>
+
+    </section>
+
+    {% empty %}
+
+    <div class="no-election">
+        <div>
+            <h2>No Elections Available</h2>
+            <p>There are currently no ongoing elections. Candidates will be displayed here once an election has opened. Please check the announcements for the election schedule.</p>
+        </div>
+    </div>
+
+    {% endfor %}
+
+</div>
+
+<!-- CONFIRM BALLOT POPUP -->
+<div id="confirmModal" class="confirm-overlay" hidden>
+    <div class="confirm-box" role="dialog" aria-modal="true">
+        <h3>Confirm your ballot</h3>
+        <p>Please review your choices. You cannot change your vote after submitting.</p>
+        <ul id="confirmList"></ul>
+        <p id="confirmError" class="confirm-error"></p>
+        <div class="confirm-actions">
+            <button type="button" id="confirmCancel" class="confirm-cancel">Go Back</button>
+            <button type="button" id="confirmSubmit" class="confirm-submit">Confirm Vote</button>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'STUDENT/js/student_voting.js' %}?v=1"></script>
+{% endblock %}
