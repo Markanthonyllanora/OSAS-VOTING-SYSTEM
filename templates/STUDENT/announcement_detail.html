@@ -32,21 +32,8 @@
   </section>
 
   <aside class="ann-side">
-    <div class="side-card">
-      <h3>Election Status</h3>
-      <span class="status-pill">● Voting Open</span>
-      <h4>SSC Election</h4>
-      <p class="side-date">October 13, 2026 - October 15, 2026</p>
-      <div class="progress"><div class="progress-bar"></div></div>
-      <p class="side-note">You can now cast your vote.<br>Make your voice count!</p>
-    </div>
 
-    <div class="side-card">
-      <h3>Quick Links</h3>
-      <a href="#" class="quick-link">View Candidates <span>→</span></a>
-      <a href="#" class="quick-link">Election Guidelines <span>→</span></a>
-      <a href="#" class="quick-link">Contact OSAS <span>→</span></a>
-    </div>
+    {% include "includes/election_status.html" %}
 
     <img src="{% static 'images/one-vote-banner.png' %}" alt="One Vote. Many Changes." class="side-banner">
   </aside>

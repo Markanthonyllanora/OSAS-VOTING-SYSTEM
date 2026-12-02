@@ -2,6 +2,7 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import render, redirect, get_object_or_404
+from .election_status import get_election_status
 
 from .forms import AnnouncementForm
 from .models import Announcement
@@ -23,6 +24,8 @@ def student_announcements(request):
         "announcements": others,
         "query": query,
         "active_page": "announcements",
+        "page_title": "Announcements",
+        "election_status": get_election_status(request.user),
     })
 
 
@@ -55,6 +58,8 @@ def admin_announcements(request):
         "form": form,
         "show_modal": show_modal,
         "active_page": "announcements",
+        "page_title": "Announcements",
+        "election_status": get_election_status(request.user),
     })
 
 
