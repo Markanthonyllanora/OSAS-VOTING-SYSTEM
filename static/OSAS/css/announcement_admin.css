@@ -9,20 +9,20 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #ffffff;
-  color: #1e4fa3;
-  border: 1px solid #7aa6e0;
-  border-radius: 6px;
-  padding: 8px 18px;
-  font-family: Georgia, serif;
-  font-size: 13px;
-  font-weight: 600;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 10px 20px;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 2px 4px rgba(30, 79, 163, 0.25);
+  box-shadow: none;
   transition: background 0.15s;
 }
-.btn-create:hover { background: #eaf2ff; }
+.btn-create:hover { background: #1d4ed8; }
 .btn-create .plus { width: 16px; height: 16px; }
 
 .modal-overlay {

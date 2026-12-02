@@ -57,9 +57,6 @@
 
 .side-card { background: #fff; border: 1px solid #aaa; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
 .side-card h3 { font-family: Georgia, serif; color: #162b5e; }
-.status-pill { background: #bbf7d0; border: 1px solid #22c55e; border-radius: 999px; padding: 2px 12px; font-size: 12px; }
-.progress { height: 10px; background: #ddd; border-radius: 99px; margin: 10px 0; }
-.progress-bar { height: 100%; width: 100%; background: linear-gradient(90deg, #22c55e, #a3a3a3); border-radius: 99px; }
 .quick-link {
   display: flex;
   justify-content: space-between;
