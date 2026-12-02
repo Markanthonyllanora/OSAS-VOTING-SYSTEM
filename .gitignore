@@ -26,3 +26,13 @@ db_backup.sqlite3
 # Windows / OS files
 .DS_Store
 Thumbs.db
+
+.env
+config/.env
+data.json
+db.sqlite3
+db_backup.sqlite3
+db.sqlite3.backup
+venv/
+venv_backup/
+__pycache__/
