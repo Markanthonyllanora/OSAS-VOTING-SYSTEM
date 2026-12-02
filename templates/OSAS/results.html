@@ -1,91 +1,59 @@
+
 {% extends "base.html" %}
 {% load static %}
 
 {% block title %}Election Result | OSAS Voting System{% endblock %}
 
 {% block extra_css %}
-<link rel="stylesheet" href="{% static 'OSAS/css/results.css' %}">
+<link rel="stylesheet" href="{% static 'OSAS/css/results.css' %}?v=2">
 {% endblock %}
 
 {% block content %}
+
 <div class="rs-wrap">
-  {% if not election %}
-    <p class="rs-empty">No results available yet.</p>
-  {% else %}
-    <form method="get" class="rs-filter">
-      <label for="election">Election</label>
-      <select name="election" id="election">
-        {% for e in elections %}
-          <option value="{{ e.pk }}" {% if e.pk == election.pk %}selected{% endif %}>{{ e.title }}</option>
-        {% endfor %}
-      </select>
-      <button type="submit" class="rs-btn">Show</button>
-      <span>{% if is_final %}Final result{% else %}Partial result (voting is ongoing){% endif %}</span>
-    </form>
 
-    <section class="rs-stats">
-      <div class="rs-stat">Total Voters<strong>{{ total_voters }}</strong></div>
-      <div class="rs-stat">Votes Cast<strong>{{ votes_cast }}</strong></div>
-      <div class="rs-stat">Voter Turnout<strong>{{ turnout }}%</strong></div>
-      <div class="rs-stat">Positions<strong>{{ positions|length }}</strong></div>
-    </section>
+    {% if not election %}
 
-    {% if selected %}
-    <section class="rs-top">
-      <div class="rs-box rs-winner">
-        {% if selected.leaders|length > 1 %}
-          <span class="rs-tag">Tie</span>
-        {% elif selected.leaders %}
-          <span class="rs-tag">{% if is_final %}Winner{% else %}Leading{% endif %}</span>
-        {% else %}
-          <span class="rs-tag">No votes yet</span>
-        {% endif %}
-        {% for row in selected.leaders %}
-          {% if row.candidate.photo %}
-            <img class="rs-photo" src="{{ row.candidate.photo.url }}" alt="">
-          {% else %}
-            <span class="rs-photo">{{ row.candidate.first_name|slice:":1" }}</span>
-          {% endif %}
-          <b>{{ row.candidate.full_name }}</b>
-          <div class="rs-big">{{ row.percent }}%</div>
-          <div>{{ row.votes }} vote{{ row.votes|pluralize }}</div>
-        {% endfor %}
-      </div>
+        <p class="rs-empty">No results available yet.</p>
 
-      <div class="rs-box">
-        <h3>Result Percentage - {{ selected.name }}</h3>
-        {% for row in selected.rows %}
-          <div class="rs-row">
-            <div class="rs-label">
-              <span>{{ row.candidate.full_name }}</span>
-              <strong>{{ row.percent }}% ({{ row.votes }})</strong>
-            </div>
-            <div class="rs-track"><div class="rs-bar" style="width: {{ row.percent }}%"></div></div>
-          </div>
-        {% endfor %}
-      </div>
-    </section>
-
-    <h2>{% if is_final %}Winners{% else %}Leaders{% endif %} by position</h2>
-    <section class="rs-positions">
-      {% for position in positions %}
-        <div class="rs-card {% if position.value == selected.value %}selected{% endif %}">
-          <div>
-            <span>{{ position.name|upper }}</span>
-            {% for row in position.leaders %}
-              <b>{{ row.candidate.full_name }}</b>
-              <span>{{ row.percent }}%{% if position.leaders|length > 1 %} - Tie{% endif %}</span>
-            {% empty %}
-              <b>No votes yet</b>
-            {% endfor %}
-          </div>
-          <a class="rs-btn" href="?election={{ election.pk }}&position={{ position.value|urlencode }}">View</a>
-        </div>
-      {% endfor %}
-    </section>
     {% else %}
-      <p class="rs-empty">No candidates found for this election.</p>
+
+        <form method="get" class="rs-filter">
+            <label for="election">Election</label>
+
+            <select name="election" id="election">
+                {% for e in elections %}
+                    <option value="{{ e.pk }}"
+                        {% if e.pk == election.pk %}selected{% endif %}>
+                        {{ e.title }}
+                    </option>
+                {% endfor %}
+            </select>
+
+            <button type="submit" class="rs-btn">Show</button>
+
+            <span>
+                {% if is_final %}
+                    Final result
+                {% else %}
+                    Partial result (voting is ongoing)
+                {% endif %}
+            </span>
+        </form>
+
+        <div
+            id="resultsLiveContent"
+            data-live-url="{% url 'elections:live_results' election.pk %}"
+        >
+            {% include "OSAS/partials/results_live_content.html" %}
+        </div>
+
     {% endif %}
-  {% endif %}
+
 </div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'STUDENT/js/results_live.js' %}?v=1"></script>
 {% endblock %}

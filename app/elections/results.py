@@ -2,6 +2,9 @@ from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
 from django.shortcuts import render
 from django.utils import timezone
+from django.contrib.admin.views.decorators import staff_member_required
+from django.http import JsonResponse
+from django.template.loader import render_to_string
 
 from app.manage_elections.models import Election
 
@@ -15,14 +18,17 @@ def _percent(part, whole):
 def _position_results(election):
     """Vote counts per position for one election."""
     counts = dict(
-        Vote.objects.filter(election=election)
-        .values_list("candidate_id")
-        .annotate(total=Count("id"))
+        Vote.objects.filter(
+            election=election,
+            candidate__election_event=election
+        )
+    .values_list("candidate_id")
+    .annotate(total=Count("id"))
     )
     # Candidates of this election only, plus anyone who received votes here
-    candidates = list(Candidate.objects.filter(
-        Q(election_event=election) | Q(pk__in=counts.keys())
-    ))
+    candidates = list(
+        Candidate.objects.filter(election_event=election)
+    )
 
     positions = []
     for value, label in Candidate.POSITION_CHOICES:
@@ -56,11 +62,14 @@ def results(request):
     # Students only see finished elections that they belong to.
     if not is_admin:
         voter = Voter.objects.filter(
-            voter_id__iexact=request.user.username, status="active"
+            voter_id__iexact=request.user.username,
+            status="active"
         ).first()
+
         if voter:
-            elections = elections.filter(end_date__lt=now).filter(
-                ~Q(election_type="DEPARTMENT") | Q(department=voter.department)
+            elections = elections.filter(
+                ~Q(election_type="DEPARTMENT") |
+                Q(department=voter.department)
             )
         else:
             elections = elections.none()
@@ -107,3 +116,64 @@ def results(request):
         })
 
     return render(request, "OSAS/results.html", context)
+
+
+
+@staff_member_required
+def live_results(request, election_id):
+
+    election = Election.objects.filter(pk=election_id).first()
+
+    if not election:
+        return JsonResponse(
+            {"success": False, "message": "Election not found."},
+            status=404
+        )
+
+    now = timezone.now()
+
+    positions = _position_results(election)
+
+    eligible = Q(status="active")
+
+    if election.election_type == "DEPARTMENT":
+        eligible &= Q(department=election.department)
+
+    total_voters = Voter.objects.filter(
+        eligible | Q(votes__election=election)
+    ).distinct().count()
+
+    votes_cast = Vote.objects.filter(
+        election=election
+    ).values("voter").distinct().count()
+
+    wanted_position = request.GET.get("position")
+
+    selected = next(
+        (
+            p for p in positions
+            if p["value"] == wanted_position
+        ),
+        positions[0] if positions else None
+    )
+
+    context = {
+        "election": election,
+        "is_final": election.end_date < now,
+        "total_voters": total_voters,
+        "votes_cast": votes_cast,
+        "turnout": _percent(votes_cast, total_voters),
+        "positions": positions,
+        "selected": selected,
+    }
+
+    html = render_to_string(
+        "OSAS/partials/results_live_content.html",
+        context,
+        request=request
+    )
+
+    return JsonResponse({
+        "success": True,
+        "html": html
+    })
