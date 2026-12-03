@@ -1,5 +1,8 @@
 
 from django.contrib.auth import get_user_model
+from django.contrib import messages
+from django.shortcuts import get_object_or_404
+from app.accounts.forms import EditUserForm
 from django.contrib.auth.decorators import login_required
 from django.contrib.admin.views.decorators import staff_member_required
 from django.db.models import Count, Q
@@ -66,6 +69,7 @@ def _current_election(now):
 # ADMIN DASHBOARD
 # =========================================
 
+
 @staff_member_required(login_url="/accounts/login/")
 def admin_dashboard(request):
 
@@ -100,10 +104,7 @@ def admin_dashboard(request):
         for e in elections.order_by("-start_date")[:5]
     ]
 
-    # =====================================
     # CANDIDATES BY ELECTION
-    # =====================================
-
     cand_rows = Candidate.objects.values("election").annotate(
         total=Count("id")
     ).order_by("-total")
@@ -127,10 +128,7 @@ def admin_dashboard(request):
         for r in cand_rows
     ]
 
-    # =====================================
     # VOTERS BY DEPARTMENT
-    # =====================================
-
     voter_rows = Voter.objects.values("department").annotate(
         total=Count("id")
     ).order_by("-total")
@@ -149,25 +147,32 @@ def admin_dashboard(request):
         for r in voter_rows
     ]
 
-    # =====================================
     # USER MANAGEMENT
-    # =====================================
-
-    # Get all registered accounts, including admins
     registered_users = User.objects.all().order_by("-date_joined")
 
-    # Count student accounts
+    # Use our custom VoteHub Edit User page
+    for account in registered_users:
+        account.edit_url = reverse(
+            "dashboard:edit_user",
+            args=[account.pk]
+        )
+
+        account.delete_url = reverse(
+            "dashboard:delete_user",
+            args=[account.pk]
+        )
+
+    
+
     student_users = User.objects.filter(
         is_staff=False,
         is_superuser=False
     )
 
-    # Count admin accounts
     admin_users = User.objects.filter(
         Q(is_staff=True) | Q(is_superuser=True)
     )
 
-    # Summary counts
     total_users = registered_users.count()
     total_students = student_users.count()
     total_admins = admin_users.count()
@@ -180,26 +185,7 @@ def admin_dashboard(request):
         is_active=False
     ).count()
 
-    # Add Django Admin edit and delete links
-    for account in registered_users:
-
-        app_label = account._meta.app_label
-        model_name = account._meta.model_name
-
-        account.edit_url = reverse(
-            f"admin:{app_label}_{model_name}_change",
-            args=[account.pk]
-        )
-
-        account.delete_url = reverse(
-            f"admin:{app_label}_{model_name}_delete",
-            args=[account.pk]
-        )
-
-    # =====================================
     # DASHBOARD STATISTICS
-    # =====================================
-
     stats = {
         "elections": elections.count(),
         "ongoing": ongoing_count,
@@ -224,16 +210,12 @@ def admin_dashboard(request):
         ).count(),
     }
 
-    # =====================================
     # RENDER ADMIN DASHBOARD
-    # =====================================
-
     return render(request, "OSAS/dashboard_admin.html", {
 
         "active_page": "dashboard",
         "page_title": "Dashboard",
 
-        # Dashboard data
         "stats": stats,
         "current": current,
         "recent_elections": recent_elections,
@@ -242,7 +224,7 @@ def admin_dashboard(request):
 
         "announcements": Announcement.objects.all()[:5],
 
-        # User Management data
+        # USER MANAGEMENT DATA
         "registered_users": registered_users,
 
         "total_users": total_users,
@@ -252,6 +234,7 @@ def admin_dashboard(request):
         "active_accounts": active_accounts,
         "inactive_accounts": inactive_accounts,
     })
+
 
 
 # =========================================
@@ -313,3 +296,50 @@ def student_dashboard(request):
         "upcoming_elections": upcoming_elections,
         "announcements": announcements,
     })
+
+
+
+@staff_member_required(login_url="/accounts/login/")
+def edit_user(request, user_id):
+    account = get_object_or_404(User, pk=user_id)
+
+    # Prevent editing your own admin account
+    if account.pk == request.user.pk:
+        messages.error(request, "You cannot edit your own account here.")
+        return redirect("dashboard:admin_dashboard")
+
+    if request.method == "POST":
+        form = EditUserForm(request.POST, user=account)
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, "User updated successfully.")
+            return redirect("dashboard:admin_dashboard")
+
+    else:
+        form = EditUserForm(user=account)
+
+    return render(request, "OSAS/edit_user.html", {
+        "form": form,
+        "account": account,
+    })
+
+
+@staff_member_required(login_url="/accounts/login/")
+def delete_user(request, user_id):
+    account = get_object_or_404(User, pk=user_id)
+
+    # Prevent deleting your own admin account
+    if account.pk == request.user.pk:
+        messages.error(request, "You cannot delete your own account.")
+        return redirect("dashboard:admin_dashboard")
+
+    if request.method == "POST":
+        account.delete()
+        messages.success(request, "User deleted successfully.")
+        return redirect("dashboard:admin_dashboard")
+
+    return render(request, "OSAS/delete_user.html", {
+        "account": account,
+    })
+

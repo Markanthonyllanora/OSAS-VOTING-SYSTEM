@@ -205,3 +205,60 @@ class ResetPasswordForm(forms.Form):
                     self.add_error("password1", e)
 
         return data
+
+
+
+class EditUserForm(forms.Form):
+    first_name = forms.CharField(max_length=60)
+    last_name = forms.CharField(max_length=60)
+    email = forms.EmailField(required=False)
+    middle_initial = forms.CharField(max_length=2, required=False)
+
+    role = forms.ChoiceField(
+        choices=Profile.ROLE_CHOICES
+    )
+
+    is_active = forms.BooleanField(required=False)
+
+    def __init__(self, *args, user=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+        if user:
+            profile, created = Profile.objects.get_or_create(
+                user=user,
+                defaults={
+                    "role": "admin" if user.is_staff else "student"
+                }
+            )
+
+            if not self.is_bound:
+                self.initial.update({
+                    "first_name": user.first_name,
+                    "last_name": user.last_name,
+                    "email": user.email,
+                    "middle_initial": profile.middle_initial,
+                    "role": profile.role,
+                    "is_active": user.is_active,
+                })
+
+    def save(self):
+        user = self.user
+        data = self.cleaned_data
+
+        user.first_name = data["first_name"]
+        user.last_name = data["last_name"]
+        user.email = data["email"]
+        user.is_active = data["is_active"]
+
+        user.is_staff = data["role"] == "admin"
+
+        # Do not accidentally remove superuser privileges.
+        user.save()
+
+        profile, created = Profile.objects.get_or_create(user=user)
+        profile.role = data["role"]
+        profile.middle_initial = data["middle_initial"]
+        profile.save()
+
+        return user

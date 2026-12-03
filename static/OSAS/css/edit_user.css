@@ -1,0 +1,142 @@
+
+.edit-user-container {
+    width: 100%;
+    padding: 28px;
+    color: #172b50;
+}
+
+.edit-user-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.edit-user-header h2 {
+    margin: 0 0 6px;
+    font-size: 25px;
+}
+
+.edit-user-header p {
+    margin: 0;
+    color: #718096;
+    font-size: 14px;
+}
+
+.back-btn,
+.cancel-btn {
+    text-decoration: none;
+    color: #244675;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.edit-user-card {
+    max-width: 750px;
+    padding: 28px;
+    background: #fff;
+    border: 1px solid #e5eaf2;
+    border-radius: 12px;
+}
+
+.form-row {
+    display: flex;
+    gap: 18px;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 8px;
+    margin-bottom: 20px;
+}
+
+.form-group label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #344563;
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #dce3ed;
+    border-radius: 7px;
+    outline: none;
+    font-size: 14px;
+    color: #263750;
+    background: #fff;
+    box-sizing: border-box;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+    border-color: #244b85;
+}
+
+.form-group input:disabled {
+    background: #f3f5f8;
+    color: #78859a;
+}
+
+.checkbox-group {
+    flex-direction: row;
+    align-items: center;
+}
+
+.checkbox-group label {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.checkbox-group input {
+    width: auto;
+}
+
+.edit-user-actions {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 18px;
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #edf0f5;
+}
+
+.save-btn {
+    padding: 11px 22px;
+    border: none;
+    border-radius: 7px;
+    background: #244b85;
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.save-btn:hover {
+    background: #193965;
+}
+
+@media (max-width: 600px) {
+    .edit-user-container {
+        padding: 16px;
+    }
+
+    .edit-user-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .form-row {
+        flex-direction: column;
+        gap: 0;
+    }
+
+    .edit-user-card {
+        padding: 18px;
+    }
+}

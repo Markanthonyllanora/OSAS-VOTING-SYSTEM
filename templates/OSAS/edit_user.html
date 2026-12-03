@@ -1,0 +1,88 @@
+
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Edit User | VoteHub{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'OSAS/css/dashboard_admin.css' %}">
+<link rel="stylesheet" href="{% static 'OSAS/css/edit_user.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="edit-user-container">
+
+    <div class="edit-user-header">
+        <div>
+            <h2>Edit User</h2>
+            <p>Update the registered user's information.</p>
+        </div>
+
+        <a href="{% url 'dashboard:admin_dashboard' %}" class="back-btn">
+            ← Back to User Management
+        </a>
+    </div>
+
+    <div class="edit-user-card">
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label>Student ID / Username</label>
+                <input type="text" value="{{ account.username }}" disabled>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>First Name</label>
+                    {{ form.first_name }}
+                    {{ form.first_name.errors }}
+                </div>
+
+                <div class="form-group">
+                    <label>Last Name</label>
+                    {{ form.last_name }}
+                    {{ form.last_name.errors }}
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Email</label>
+                    {{ form.email }}
+                    {{ form.email.errors }}
+                </div>
+
+                <div class="form-group">
+                    <label>Middle Initial</label>
+                    {{ form.middle_initial }}
+                    {{ form.middle_initial.errors }}
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Role</label>
+                {{ form.role }}
+                {{ form.role.errors }}
+            </div>
+
+            <div class="form-group checkbox-group">
+                <label>{{ form.is_active }} Active Account</label>
+            </div>
+
+            <div class="edit-user-actions">
+                <a href="{% url 'dashboard:admin_dashboard' %}" class="cancel-btn">
+                    Cancel
+                </a>
+
+                <button type="submit" class="save-btn">
+                    Save Changes
+                </button>
+            </div>
+
+        </form>
+
+    </div>
+</div>
+{% endblock %}
