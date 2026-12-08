@@ -6,3 +6,4 @@ psycopg[binary]==3.3.9
 argon2-cffi==25.1.0
 python-dotenv==1.2.4
 Pillow
+openpyxl
